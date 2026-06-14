@@ -1,0 +1,6 @@
+1. git clone https://github.com/KeygraphHQ/shannon.git
+2. export export ANTHROPIC_API_KEY=
+3. cd shannon
+
+4. ./shannon start URL=https://504b-39-48-91-219.ngrok-free.app REPO=https://github.com/himayat-jalil/anza-backend
+ERROR: Repository not found at ./repos/https://github.com/himayat-jalil/anza-backend

@@ -1,0 +1,22 @@
+follow suggestion algorithm
+
+Suggest users to follow based on:
+1. Mutual connections: Users followed by your followings but not yet followed by you.
+2. Popularity: Users with high follower counts.
+3. Recent activity: Active users (optional).
+4. Exclusions: Users you already follow, yourself, or blocked users.
+
+Algorithm Steps
+Step 1: Gather data
+For a user U:
+userFollowings = list of users U follows
+userFollowers = list of users following U
+excludedUsers = userFollowings + U + blocked users
+
+
+Trending profile on Search
+
+1. New Followers   0.4     profile getting many new followers quickly
+2. profile views   0.3     people viewing the profile
+3. mentions/ tags  0.2     user tagged in posts or comments
+4. engagment       0.1     like, comments, replies, report from their content

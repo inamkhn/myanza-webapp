@@ -1,0 +1,26 @@
+try {
+          await this.activityLogService.createActivityLog({
+            actorId, 
+            actorType: actorType === EntityType.COMPANY ? ActorType.COMPANY : ActorType.USER,
+            entityId: createdPost.id,
+            entityType: ActivityEntityType.POST,
+            targetId: createdPost.id,
+            targetType: ActivityEntityType.POST,
+            action: ActivityActionType.POST_CREATED,
+            metadata: {
+              slug: createdPost.slug,
+              snippet: createdPost?.content ? removeMentionsFromContent(createdPost.content)?.substring(0, 200) + '...' : '',
+            },
+          });
+        } catch (error) {
+          console.error("Failed to create activity log", error);
+        }
+
+
+
+1. POST_CREATED
+2. POST_REPOSTED   postAuthor
+
+3. POST_LIKED  postAuthor
+4. COMMENT_REPLIED  commentAuthor
+5. COMMENT_ADDED       postAuthor

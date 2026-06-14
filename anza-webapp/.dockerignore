@@ -1,0 +1,43 @@
+# Dependencies
+node_modules
+.npm
+npm-debug.log
+yarn-error.log
+
+# Build output
+.next
+.next/
+dist
+build
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Development
+.turbopack
+*.map
+
+# Testing
+coverage
+.nyc_output
+
+# Misc
+README.md

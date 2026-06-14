@@ -1,0 +1,36 @@
+version: '3.8'
+
+name: anza-backend
+
+services:
+  backend:
+    image: anza-backend:latest
+    container_name: anza-backend
+    ports:
+      - "4000:4000"
+    environment:
+      - NODE_ENV=production
+      - REDIS_HOST=anza-redis
+      - REDIS_PORT=6379
+      - REDIS_URL=redis://anza-redis:6379
+    env_file:
+      - .env.dev
+    volumes:
+      - /home/root/anza/uploads:/usr/src/app/uploads
+      - /home/root/anza/assets:/usr/src/app/assets
+      - /var/www/html/maxmind/GeoLite2-City.mmdb:/usr/src/app/GeoLite2-City.mmdb
+    networks:
+      - anza-backend-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:4000/health || exit 1"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+networks:
+  anza-backend-network:
+    external: true
+    name: anza-backend_anza-backend-network
+

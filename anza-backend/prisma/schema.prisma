@@ -1,0 +1,1414 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CompanyRole {
+  OWNER
+  ADMIN
+  EDITOR
+  MEMBER
+}
+
+enum Visibility {
+  PUBLIC
+  PRIVATE
+  FOLLOWERS_ONLY
+}
+
+enum Orientation {
+  PORTRAIT
+  LANDSCAPE
+  SQUARE
+}
+
+enum ChatRole {
+  ADMIN
+  MEMBER
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  VIDEO
+  FILE
+  AUDIO
+}
+
+enum AttachmentType {
+  IMAGE
+  VIDEO
+  FILE
+  AUDIO
+}
+
+enum ChatStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+enum ReportStatus {
+  PENDING
+  REVIEWED
+  REJECTED
+  ACTION_TAKEN
+}
+
+enum UserActivityType {
+  VIEW
+  LIKE
+  COMMENT
+  FOLLOW
+  REPORT
+}
+
+enum CompanyStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  BLOCKED
+  INPROGRESS
+  DELETED
+  DEACTIVATED
+  BANNED
+  SUSPENDED
+}
+
+enum CompanyEmployeeStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+enum CompanyType {
+  PRIVATE
+  PUBLIC
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+enum BlockerType {
+  USER
+  COMPANY
+}
+
+enum TargetType {
+  USER
+  COMPANY
+}
+
+enum EntityType {
+  USER
+  COMPANY
+}
+
+enum ScoreEntityType {
+  USER
+  COMPANY
+  TAG
+  GUEST
+}
+
+enum ActorType {
+  USER
+  COMPANY
+  GUEST
+  SYSTEM
+}
+
+enum ShareActorType {
+  USER
+  COMPANY
+  GUEST
+}
+
+enum EntityStatus {
+  ACTIVE
+  DEACTIVATED
+  DELETED
+  SUSPENDED
+  BANNED
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+enum ProfileVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum FollowStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+model RBACRole {
+  id          String           @id @default(uuid())
+  name        String           @unique
+  permissions RolePermission[]
+  userRoles   UserRole[]
+  group       Group?           @relation(fields: [groupId], references: [id])
+  groupId     String?
+}
+
+model PermissionCategory {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  permissions Permission[]
+
+  @@index([name])
+}
+
+model Permission {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  module      String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @updatedAt
+
+  categoryId String?
+  category   PermissionCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  roles RolePermission[]
+
+  @@index([name])
+  @@index([module])
+}
+
+model RolePermission {
+  id           String     @id @default(uuid())
+  role         RBACRole   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  roleId       String
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  permissionId String
+
+  @@unique([roleId, permissionId])
+}
+
+model UserRole {
+  id     String   @id @default(uuid())
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  role   RBACRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  roleId String
+
+  @@unique([userId, roleId])
+}
+
+model Group {
+  id      String     @id @default(uuid())
+  name    String     @unique
+  roles   RBACRole[]
+  members User[]     @relation("GroupMembers")
+}
+
+model User {
+  id                String             @id @default(uuid())
+  username          String             @unique()
+  name              String
+  email             String             @unique
+  password          String
+  bio               String?
+  location          String?
+  website           String?
+  profileImage      String?
+  coverImage        String?
+  visibility        ProfileVisibility  @default(PUBLIC)
+  roles             Role[]             @default([USER])
+  tokenVersion      Int                @default(1)
+  status            EntityStatus       @default(ACTIVE)
+  verified          Boolean            @default(false)
+  emailVerified     Boolean            @default(false)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @default(now())
+  RBACRoles         UserRole[]
+  groups            Group[]            @relation("GroupMembers")
+  posts             Post[]             @relation("UserPosts")
+  likes             Like[]             @relation("UserLikes")
+  comments          Comment[]          @relation("UserComments")
+  EmailVerification EmailVerification?
+  employees         Employee[]
+  followers         Follow[]           @relation("UserTarget")
+  following         Follow[]           @relation("UserFollower")
+
+  // Notifications
+  sentActivities         Activity[]               @relation("UserActor")
+  ChatMember             ChatMember[]
+  Message                Message[]
+  MessageRead            MessageRead[]
+  MessageDelivery        MessageDelivery[]
+  MessageDelete          MessageDelete[]
+  ChatBlock              ChatBlock[]
+  reportsFiled           Report[]                 @relation("UserReports")
+  reportsReviewed        Report[]                 @relation("ReviewedReports")
+  reviewedUserReports    EntityReport[]           @relation("ReviewedUserReports")
+  userActivities         UserActivity[]
+  searchLogs             SearchLog[]
+  hashtagFollowers       HashtagFollower[]
+  userVerification       UserVerification[]       @relation("UserOwnVerification")
+  reviewedVerifications  UserVerification[]       @relation("VerificationReviewer")
+  revokedVerifications   UserVerification[]       @relation("VerificationRevokedBy")
+  collections            Collection[]
+  savedPosts             SavedPost[]
+  emailChangeToken       EmailChangeToken?        @relation("EmailChange")
+  commentLikes           CommentLike[]
+  verificationData       VerificationData[]
+  entityReports          EntityReport[]
+  verificationSessions   VerificationSession[]
+  resetPasswordOtp       ResetPasswordOtp?        @relation("ResetPassword")
+  archives               Archive[]                @relation("UserArchives")
+  entityPushSubscription EntityPushSubscription[]
+  userLoginActivities    UserLoginActivity[]
+  userLoginSessions      Session[]
+  trustedDevices         TrustedDevice[]
+  deletedComments        Comment[]                @relation("DeletedByUserComments")
+
+  @@index([username, id])
+  @@index([status])
+  @@index([email])
+}
+
+enum ActivityActionType {
+  POST_CREATED
+  POST_REPOSTED
+  POST_UPDATED
+  POST_DELETED
+  POST_UNDELETED
+  POST_SAVED
+  POST_UNSAVED
+  POST_REPORTED
+  POST_NOT_INTERESTED
+  POST_SHARED
+  POST_LIKED
+  POST_UNLIKED
+
+  COMMENT_ADDED
+  COMMENT_REPLIED
+  COMMENT_LIKED
+  COMMENT_UNLIKED
+  POST_COMMENT_COMMENTED
+
+  ENTITY_FOLLOWED
+  ENTITY_UNFOLLOWED
+  ENTITY_REPORTED
+  ENTITY_BLOCKED
+  ENTITY_UNBLOCKED
+
+  TAG_FOLLOWED
+  TAG_UNFOLLOWED
+  TAG_REPORTED
+  TAG_BLOCKED
+  TAG_UNBLOCKED
+
+  COLLECTION_CREATED
+  COLLECTION_UPDATED
+  COLLECTION_DELETED
+  COLLECTION_SHARED
+
+  PROFILE_UPDATED
+}
+
+enum ActivityEntityType {
+  POST
+  COMMENT
+  USER
+  COMPANY
+  TAG
+  COLLECTION
+}
+
+model ActivityLog {
+  id String @id @default(uuid())
+
+  actorId   String
+  actorType ActorType
+
+  action ActivityActionType
+
+  entityId   String?
+  entityType ActivityEntityType?
+
+  targetId   String?
+  targetType ActivityEntityType?
+
+  metadata Json?
+
+  createdAt DateTime @default(now())
+
+  @@index([actorId, actorType])
+  @@index([entityId, entityType])
+  @@index([createdAt])
+}
+
+model UserLoginActivity {
+  id        String   @id @default(uuid())
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String?
+  email     String?
+  ipAddress String
+  userAgent String
+  deviceId  String
+  createdAt DateTime @default(now())
+  success   Boolean  @default(true)
+  location  String?
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([createdAt])
+}
+
+enum VerificationDocumentType {
+  CNIC_FRONT
+  CNIC_BACK
+  FACE_IMAGE
+  PASSPORT_FRONT
+  PASSPORT_BACK
+  DRIVING_LICENSE_FRONT
+  DRIVING_LICENSE_BACK
+  VOTER_ID_FRONT
+  VOTER_ID_BACK
+  OTHER
+}
+
+enum UserVerificationStatus {
+  PENDING
+  REJECTED
+  FAILED
+  VERIFIED
+  INPROGRESS
+}
+
+enum ViewerType {
+  USER
+  COMPANY
+  GUEST
+}
+
+enum FaceAngle {
+  CENTER
+  LEFT
+  RIGHT
+  UP
+  DOWN
+}
+
+enum ArchiveType {
+  POST
+  COMMENT
+  COLLECTION
+}
+
+model Archive {
+  id         String      @id @default(uuid())
+  entityId   String
+  entityType ArchiveType
+  actorType  ActorType
+  actorId    String
+  archivedAt DateTime    @default(now())
+
+  user    User?    @relation("UserArchives", fields: [actorId], references: [id], onDelete: Cascade, map: "Archive_user_actorId_fkey")
+  company Company? @relation("CompanyArchives", fields: [actorId], references: [id], onDelete: Cascade, map: "Archive_company_actorId_fkey")
+
+  @@index([actorId, actorType, entityType])
+}
+
+model VerificationData {
+  id          String                   @id @default(uuid())
+  userId      String
+  user        User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documentUrl String?
+  type        VerificationDocumentType
+  revokedAt   DateTime?
+  createdAt   DateTime                 @default(now())
+  updatedAt   DateTime                 @updatedAt
+  faceImages  FaceImage[]
+}
+
+model FaceImage {
+  id                 String           @id @default(uuid())
+  verificationDataId String
+  verificationData   VerificationData @relation(fields: [verificationDataId], references: [id], onDelete: Cascade)
+  angle              FaceAngle
+  url                String
+  createdAt          DateTime         @default(now())
+}
+
+model EmailChangeToken {
+  id     String @id @default(uuid())
+  userId String @unique
+  user   User   @relation("EmailChange", fields: [userId], references: [id], onDelete: Cascade)
+
+  newEmail  String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model ResetPasswordOtp {
+  id     String @id @default(uuid())
+  userId String @unique
+  user   User   @relation("ResetPassword", fields: [userId], references: [id], onDelete: Cascade)
+
+  otp       String
+  expiresAt DateTime
+  createdAt DateTime
+}
+
+enum UserVerificationRevocationReason {
+  USER_INITIATED_RESET
+  LOST_DEVICE
+  SUSPECTED_COMPROMISE
+  REVERIFICATION
+  ADMIN_ACTION
+  FRAUD_DETECTED
+  DOCUMENT_EXPIRED
+  DUPLICATE_ACCOUNT
+  REGULATORY_REQUIREMENT
+}
+
+model UserVerification {
+  id                String                            @id @default(uuid())
+  userId            String
+  user              User                              @relation("UserOwnVerification", fields: [userId], references: [id], onDelete: Cascade)
+  status            UserVerificationStatus            @default(INPROGRESS)
+  secretIssued      Boolean                           @default(false)
+  secretIssuedAt    DateTime?
+  message           String?
+  requestId         String?
+  rejectionReason   String?
+  reviewNote        String?
+  reviewedById      String?
+  reviewedBy        User?                             @relation("VerificationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt        DateTime?
+  cnicSalt          String?
+  cnicHash          String?
+  hmacLookup        String?
+  pubKeyFingerprint String?
+  revoked           Boolean                           @default(false)
+  revokedAt         DateTime?
+  revokedReason     UserVerificationRevocationReason?
+  revokedBy         User?                             @relation("VerificationRevokedBy", fields: [revokedById], references: [id], onDelete: SetNull)
+  revokedById       String?
+  auditLogs         VerificationAuditLog[]
+  createdAt         DateTime                          @default(now())
+  updatedAt         DateTime                          @updatedAt
+
+  @@index([status])
+  @@index([userId])
+  @@index([hmacLookup])
+}
+
+model TrustedDevice {
+  id         String    @id @default(uuid())
+  userId     String
+  deviceId   String
+
+  deviceName String?
+  userAgent  String?
+
+  isTrusted  Boolean   @default(false)
+  trustedAt  DateTime?
+
+  revoked    Boolean   @default(false)
+  revokedAt  DateTime?
+
+  lastUsedAt DateTime  @updatedAt
+  createdAt  DateTime  @default(now())
+
+  sessions   Session[]
+
+  user       User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([deviceId, userId])
+  @@index([userId])
+}
+
+
+
+model Session {
+  id           String   @id @default(uuid())
+  userId       String
+  deviceId     String
+
+  tokenId      String   @unique
+
+  ipAddress    String?
+  country      String?
+  city         String?
+  latitude     Float?
+  longitude    Float?
+
+  userAgent    String?
+
+  isRevoked    Boolean  @default(false)
+  revokedAt    DateTime?
+
+  isSuspicious Boolean  @default(false)
+  riskScore    Int?
+  reason       String?
+
+  createdAt    DateTime @default(now())
+  lastActive   DateTime @updatedAt
+  expiresAt    DateTime?
+
+  user         User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  device       TrustedDevice  @relation(fields: [deviceId, userId], references: [deviceId, userId])
+
+  @@index([userId])
+  @@index([deviceId])
+  @@index([isRevoked])
+}
+
+enum VerificationAttemptType {
+  NEW_VERIFICATION
+  RECOVERY_VERIFICATION
+  ADMIN_FORCED_VERIFICATION
+}
+
+model VerificationAuditLog {
+  id                 String                   @id @default(uuid())
+  userVerificationId String
+  userVerification   UserVerification         @relation(fields: [userVerificationId], references: [id], onDelete: Cascade)
+  ipAddress          String?
+  userAgent          String?
+  deviceId           String?
+  deviceName         String?
+  attemptType        VerificationAttemptType?
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+}
+
+enum RevokedReason {
+  LOGOUT
+  SECURITY_RESET
+  EXPIRED
+  DEVICE_CHANGED
+  NEW_DEVICE
+  OTHER
+}
+
+model VerificationSession {
+  id            String         @id @default(uuid())
+  userId        String
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  revokedReason RevokedReason? @default(OTHER)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  deviceId  String?
+  sessionId String?
+  ipAddress String?
+  userAgent String?
+
+  @@index([userId, deviceId, sessionId, revokedAt, expiresAt, createdAt])
+}
+
+model SearchLog {
+  id        String   @id @default(uuid())
+  term      String
+  createdAt DateTime @default(now())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum CompanyDocumentType {
+  REGISTRATION_CERTIFICATE
+  TAX_REGISTRATION_CERTIFICATE
+  ADDRESS_PROOF_CERTIFICATE
+  OTHER
+}
+enum CompanyDocumentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+  model Company {
+    id                     String                   @id @default(uuid())
+    email                  String                   @unique
+    displayName            String                   @unique
+    name                   String
+    logo                   String?
+    coverImage             String?
+    description            String
+    website                String?
+    location               String?
+    type                   CompanyType              @default(PRIVATE)
+    status                 CompanyStatus            @default(INPROGRESS)
+    rejectionReason        String?
+    verified               Boolean                  @default(false)
+    employees              Employee[]
+    followers              Follow[]                 @relation("CompanyTarget")
+    following              Follow[]                 @relation("CompanyFollower")
+    posts                  Post[]                   @relation("CompanyPostContext")
+    createdAt              DateTime                 @default(now())
+    updatedAt              DateTime                 @updatedAt
+    UserActivity           UserActivity[]
+    hashtagFollowers       HashtagFollower[]
+    companyDocuments       CompanyDocument[]
+    collections            Collection[]
+    savedPosts             SavedPost[]
+    reportsFiled           Report[]                 @relation("CompanyReports")
+    likes                  Like[]                   @relation("CompanyLikes")
+    comments               Comment[]                @relation("CompanyComments")
+    commentLikes           CommentLike[]
+    archives               Archive[]                @relation("CompanyArchives")
+    sentActivities         Activity[]               @relation("CompanyActor")
+    entityPushSubscription EntityPushSubscription[]
+  }
+
+  model CompanyDocument {
+  id          String   @id @default(uuid())
+  companyId   String
+  type        CompanyDocumentType
+  fileSize    Int
+  fileType    String
+  url         String
+  status      CompanyDocumentStatus @default(PENDING)
+  rejectionReason String?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  company     Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, type])
+}
+
+
+model Block {
+  id          String      @id @default(uuid())
+  blockerType BlockerType
+  blockerId   String
+
+  targetType TargetType
+  targetId   String
+
+  createdAt DateTime @default(now())
+
+  @@unique([blockerType, blockerId, targetType, targetId])
+  @@index([blockerType, blockerId])
+  @@index([targetType, targetId])
+}
+
+// model CompanyMedia {
+//   id                      String   @id @default(uuid())
+//   companyId               String   @unique
+//   registrationCertificate String?
+//   taxRegistration         String?
+//   addressProof            String?
+//   otherDocuments          String[] @default([])
+//   company                 Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+//   createdAt DateTime @default(now())
+//   updatedAt DateTime @updatedAt
+// }
+
+model Employee {
+  id        String                @id @default(uuid())
+  userId    String
+  companyId String
+  role      CompanyRole           @default(MEMBER)
+  status    CompanyEmployeeStatus @default(PENDING)
+  joinedAt  DateTime              @default(now())
+  company   Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user      User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, companyId])
+}
+
+model EmailVerification {
+  id        String   @id @default(uuid())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String   @unique
+  otp       String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model Post {
+  id                 String              @id @default(uuid())
+  content            String
+  slug               String              @unique
+  author             User                @relation("UserPosts", fields: [authorId], references: [id], onDelete: Cascade)
+  authorId           String
+  visibility         Visibility          @default(PUBLIC)
+  hashtags           HashtagOnPosts[]
+  originalPostId     String?
+  originalPost       Post?               @relation("repost", fields: [originalPostId], references: [id], onDelete: Cascade)
+  repost             Post[]              @relation("repost")
+  likes              Like[]              @relation("PostLikes")
+  images             PostMedia[]
+  location           String?
+  engagementScore    Float               @default(0)
+  comments           Comment[]
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  deletedAt          DateTime?
+  processed          Boolean             @default(true)
+  Mentions           Mention[]
+  PostView           PostView[]
+  reports            Report[]            @relation("PostReports")
+  postedForId        String?
+  postedFor          Company?            @relation("CompanyPostContext", fields: [postedForId], references: [id])
+  UserActivity       UserActivity[]
+  notInterestedPosts NotInterestedPost[]
+  savedPosts         SavedPost[]
+  postShares         PostShare[]
+
+  @@index([createdAt])
+  @@index([authorId])
+  @@index([createdAt, id])
+}
+
+model PostView {
+  id String @id @default(uuid())
+
+  postId     String
+  viewerType ViewerType
+  viewerId   String
+
+  readMs   Int      @default(0)
+  views    Int      @default(1)
+  lastSeen DateTime @default(now())
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, viewerType, viewerId])
+  @@index([viewerType, viewerId])
+  @@index([postId])
+}
+
+model PostShare {
+  id     String @id @default(uuid())
+  postId String
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  slug       String         @unique
+  actorType  ShareActorType
+  actorId    String
+  platform   String?
+  recipients String[]       @default([])
+  viewed     Boolean        @default(false)
+  sharedAt   DateTime       @default(now())
+  createdAt  DateTime       @default(now())
+
+  parentShareId String?
+  parentShare   PostShare?  @relation("ShareChain", fields: [parentShareId], references: [id])
+  childShares   PostShare[] @relation("ShareChain")
+
+  metadata Json?
+
+  @@index([postId])
+  @@index([actorType, actorId])
+  @@index([sharedAt])
+}
+
+enum MentionEntityType {
+  USER
+  COMPANY
+}
+
+model Mention {
+  id              String            @id @default(uuid())
+  postId          String?
+  commentId       String?
+  mentionedById   String
+  mentionedByType MentionEntityType
+  mentionedToId   String
+  mentionedToType MentionEntityType
+  createdAt       DateTime          @default(now())
+  post            Post?             @relation(fields: [postId], references: [id], onDelete: Cascade)
+  comment         Comment?          @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@index([mentionedToId, mentionedToType])
+  @@index([mentionedById, mentionedByType])
+  @@index([postId])
+}
+
+enum PostMediaStatus {
+  PROCESSING
+  PROCESSED
+  FAILED
+}
+
+model PostMedia {
+  id           String          @id @default(uuid())
+  temporaryUrl String?         @db.Text
+  orientation  Orientation?
+  originalUrl  String?         @db.Text
+  largeUrl     String?         @db.Text
+  mediumUrl    String?         @db.Text
+  smallUrl     String?         @db.Text
+  thumbnailUrl String?         @db.Text
+  preview      String?         @db.Text
+  order        Int?
+  post         Post            @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId       String
+  status       PostMediaStatus @default(PROCESSING)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+}
+
+enum LikeStatus {
+  LIKED
+  UNLIKED
+}
+
+model Like {
+  id        String     @id @default(uuid())
+  post      Post       @relation("PostLikes", fields: [postId], references: [id], onDelete: Cascade)
+  postId    String
+  user      User?      @relation("UserLikes", fields: [userId], references: [id], onDelete: Cascade)
+  userId    String?
+  company   Company?   @relation("CompanyLikes", fields: [companyId], references: [id], onDelete: Cascade)
+  companyId String?
+  status    LikeStatus @default(LIKED)
+  createdAt DateTime   @default(now())
+
+  @@unique([postId, userId, companyId])
+}
+
+model Comment {
+  id           String  @id @default(uuid())
+  content      String  @db.Text
+  authorUser   User?   @relation("UserComments", fields: [authorUserId], references: [id], onDelete: Cascade)
+  authorUserId String?
+
+  authorCompany   Company?       @relation("CompanyComments", fields: [authorCompanyId], references: [id], onDelete: Cascade)
+  authorCompanyId String?
+  post            Post           @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId          String
+  parentId        String?
+  parent          Comment?       @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies         Comment[]      @relation("CommentReplies")
+  media           CommentMedia[]
+  isDeleted       Boolean        @default(false)
+  deletedBy       User?          @relation("DeletedByUserComments", fields: [deletedById], references: [id], onDelete: Cascade)
+  deletedById     String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  Mention         Mention[]
+
+  commentLikes CommentLike[]
+}
+
+model CommentLike {
+  id        String   @id @default(uuid())
+  comment   Comment  @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  commentId String
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String?
+  company   Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  companyId String?
+  createdAt DateTime @default(now())
+
+  @@unique([commentId, userId])
+  @@unique([commentId, companyId])
+}
+
+model GlobalNotificationSetting {
+  id         String     @id @default(uuid())
+  entityId   String
+  entityType EntityType
+  key        String
+  enabled    Boolean    @default(false)
+  metadata   Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([entityId, entityType, key])
+}
+
+model NotificationType {
+  id          String             @id @default(uuid())
+  key         String             @unique
+  label       String
+  description String
+  parentId    String?
+  parent      NotificationType?  @relation("Hierarchy", fields: [parentId], references: [id])
+  children    NotificationType[] @relation("Hierarchy")
+
+  priorityLevel Int     @default(0)
+  isCritical    Boolean @default(false)
+
+  createdAt DateTime              @default(now())
+  updatedAt DateTime              @updatedAt
+  settings  NotificationSetting[]
+
+  @@index([parentId])
+}
+
+model NotificationSetting {
+  id                 String           @id @default(uuid())
+  entityId           String
+  entityType         EntityType
+  notificationType   NotificationType @relation(fields: [notificationTypeId], references: [id], onDelete: Cascade)
+  notificationTypeId String
+  enabled            Boolean          @default(false)
+  metadata           Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([entityId, entityType, notificationTypeId])
+  @@index([entityType, entityId])
+}
+
+model CommentMedia {
+  id          String   @id @default(uuid())
+  order       Int
+  preview     String
+  originalUrl String
+  comment     Comment  @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  commentId   String
+  createdAt   DateTime @default(now())
+}
+
+model Hashtag {
+  id               String            @id @default(uuid())
+  name             String            @unique
+  posts            HashtagOnPosts[]
+  createdAt        DateTime          @default(now())
+  hashtagFollowers HashtagFollower[]
+}
+
+model HashtagOnPosts {
+  id        String  @id @default(uuid())
+  post      Post    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId    String
+  hashtag   Hashtag @relation(fields: [hashtagId], references: [id], onDelete: Cascade)
+  hashtagId String
+}
+
+model HashtagFollower {
+  id        String   @id @default(uuid())
+  hashtag   Hashtag  @relation(fields: [hashtagId], references: [id], onDelete: Cascade)
+  hashtagId String
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String?
+  company   Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  companyId String?
+  createdAt DateTime @default(now())
+
+  @@unique([hashtagId, userId, companyId])
+}
+
+model Follow {
+  id String @id @default(uuid())
+
+  followerUser   User?   @relation("UserFollower", fields: [followerUserId], references: [id], onDelete: Cascade)
+  followerUserId String?
+
+  followerCompany   Company? @relation("CompanyFollower", fields: [followerCompanyId], references: [id], onDelete: Cascade)
+  followerCompanyId String?
+
+  followingUser   User?   @relation("UserTarget", fields: [followingUserId], references: [id], onDelete: Cascade)
+  followingUserId String?
+
+  followingCompany   Company? @relation("CompanyTarget", fields: [followingCompanyId], references: [id], onDelete: Cascade)
+  followingCompanyId String?
+
+   status FollowStatus @default(ACCEPTED)
+
+  createdAt DateTime @default(now())
+
+  @@unique([followerUserId, followerCompanyId, followingUserId, followingCompanyId])
+}
+
+model Activity {
+  id             String     @id @default(uuid())
+  type           String
+  actorUserId    String?
+  actorCompanyId String?
+  actorType      ActorType?
+
+  entityId   String?
+  entityType String?
+  createdAt  DateTime @default(now())
+
+  actorUser    User?    @relation("UserActor", fields: [actorUserId], references: [id], onDelete: Cascade)
+  actorCompany Company? @relation("CompanyActor", fields: [actorCompanyId], references: [id], onDelete: Cascade)
+
+  metadata Json?
+
+  notifications Notification[]
+}
+
+enum RecipientType {
+  USER
+  COMPANY
+  GROUP
+}
+
+enum NotificationChannel {
+  APP
+  DASHBOARD
+}
+
+model Notification {
+  id            String              @id @default(uuid())
+  activityId    String
+  recipientId   String
+  recipientType RecipientType       @default(USER)
+  read          Boolean             @default(false)
+  seen          Boolean             @default(false)
+  channel       NotificationChannel @default(APP)
+  suppressed    Boolean             @default(false)
+  createdAt     DateTime            @default(now())
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+}
+
+model Chat {
+  id          String     @id @default(uuid())
+  name        String?
+  oneToOneKey String?    @unique
+  isGroup     Boolean    @default(false)
+  status      ChatStatus @default(ACCEPTED)
+  requestedBy String?
+  pendingFor  String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  // Relations
+  members    ChatMember[]
+  messages   Message[]
+  chatBlocks ChatBlock[]
+}
+
+model ChatBlock {
+  id         String    @id @default(uuid())
+  chatId     String
+  blockedBy  String
+  blockStart DateTime  @default(now())
+  blockEnd   DateTime?
+
+  chat Chat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [blockedBy], references: [id], onDelete: Cascade)
+}
+
+model ChatMember {
+  id                   String    @id @default(uuid())
+  userId               String
+  chatId               String
+  joinedAt             DateTime  @default(now())
+  deletedAt            DateTime?
+  lastDeletedMessageId String?
+  role                 ChatRole  @default(MEMBER)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chat Chat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, chatId])
+}
+
+model Message {
+  id                   String      @id @default(uuid())
+  chatId               String
+  senderId             String
+  content              String
+  replyToMessageId     String?
+  replyToMessage       Message?    @relation("MessageReply", fields: [replyToMessageId], references: [id], onDelete: Cascade)
+  replies              Message[]   @relation("MessageReply")
+  type                 MessageType @default(TEXT)
+  isDeletedForEveryone Boolean     @default(false)
+  createdAt            DateTime    @default(now())
+  updatedAt            DateTime    @updatedAt
+
+  // Relations
+  chat        Chat              @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  sender      User              @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  attachments Attachment[]
+  audio       Audio?
+  readBy      MessageRead[]
+  deliveredTo MessageDelivery[]
+  deletedBy   MessageDelete[]
+
+  @@index([chatId])
+  @@index([senderId])
+  @@index([replyToMessageId])
+}
+
+model MessageDelete {
+  id        String   @id @default(uuid())
+  messageId String
+  userId    String
+  deletedAt DateTime @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Attachment {
+  id        String         @id @default(uuid())
+  order     Int?
+  original  String?
+  preview   String?
+  thumbnail String?
+  messageId String
+  type      AttachmentType
+  createdAt DateTime       @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+}
+
+model Audio {
+  id        String         @id @default(uuid())
+  order     Int?
+  webmPath  String?
+  m4aPath   String?
+  waveform  String?
+  duration  Float?
+  messageId String         @unique
+  createdAt DateTime       @default(now())
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+}
+
+model MessageRead {
+  id        String   @id @default(uuid())
+  messageId String
+  userId    String
+  readAt    DateTime @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
+}
+
+model MessageDelivery {
+  id          String   @id @default(uuid())
+  messageId   String
+  userId      String
+  deliveredAt DateTime @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
+}
+
+model EntityReport {
+  id                 String             @id @default(uuid())
+  reporterEntityId   String
+  reporterEntityType EntityType
+  reportedEntityId   String
+  reportedEntityType EntityType
+  categoryId         String?
+  category           ReportCategory?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  subCategoryId      String?
+  subCategory        ReportSubCategory? @relation(fields: [subCategoryId], references: [id], onDelete: SetNull)
+  description        String?
+  status             ReportStatus       @default(PENDING)
+  reviewedById       String?
+  reviewedBy         User?              @relation("ReviewedUserReports", fields: [reviewedById], references: [id], onDelete: SetNull)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  user               User?              @relation(fields: [userId], references: [id])
+  userId             String?
+
+  @@index([reportedEntityId, reportedEntityType])
+  @@index([reporterEntityId, reporterEntityType])
+}
+
+// post report section
+
+model Report {
+  id         String @id @default(uuid())
+  reporterId String
+  reporter   User   @relation("UserReports", fields: [reporterId], references: [id], onDelete: Cascade)
+
+  reporterCompanyId String?
+  reporterCompany   Company? @relation("CompanyReports", fields: [reporterCompanyId], references: [id], onDelete: Cascade)
+
+  postId String?
+  post   Post?   @relation("PostReports", fields: [postId], references: [id], onDelete: SetNull)
+
+  categoryId String?
+  category   ReportCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  subCategoryId String?
+  subCategory   ReportSubCategory? @relation(fields: [subCategoryId], references: [id], onDelete: SetNull)
+
+  description  String?
+  status       ReportStatus @default(PENDING)
+  reviewedById String?
+  reviewedBy   User?        @relation("ReviewedReports", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum ReportEntityType {
+  POST
+  COMMENT
+  USER
+  COMPANY
+}
+
+model ReportCategory {
+  id            String              @id @default(uuid())
+  name          String              @unique
+  description   String?
+  entityTypes   ReportEntityType[]
+  subcategories ReportSubCategory[]
+  reports       Report[]
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  entityReports EntityReport[]
+}
+
+model ReportSubCategory {
+  id            String          @id @default(uuid())
+  name          String
+  description   String?
+  categoryId    String?
+  category      ReportCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  reports       Report[]
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  entityReports EntityReport[]
+}
+
+model UserActivity {
+  id             String           @id @default(uuid())
+  userId         String
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  postId         String?
+  post           Post?            @relation(fields: [postId], references: [id], onDelete: Cascade)
+  companyId      String?
+  company        Company?         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  type           UserActivityType @default(LIKE)
+  weight         Float            @default(1)
+  duration       Int?
+  scrollDepth    Float?
+  targetedUserId String?
+  source         String?
+  device         String?
+  location       String?
+  ipAddress      String?
+  sessionId      String?
+  createdAt      DateTime         @default(now())
+}
+
+model NotInterestedPost {
+  id String @id @default(uuid())
+
+  postId String
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  actorType ActorType
+  actorId   String
+  reason    String?
+  weight    Float     @default(-1.0)
+
+  createdAt DateTime @default(now())
+
+  @@unique([postId, actorType, actorId])
+  @@index([postId])
+  @@index([actorType, actorId])
+}
+
+model InterestScore {
+  id String @id @default(uuid())
+
+  actorId   String
+  actorType ScoreEntityType
+
+  targetId   String
+  targetType ScoreEntityType
+
+  score             Float    @default(0)
+  lastInteractionAt DateTime @default(now())
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([actorId, actorType, targetId, targetType])
+}
+
+model Collection {
+  id          String  @id @default(uuid())
+  name        String
+  description String?
+  coverImage  String?
+
+  createdAt DateTime @default(now())
+
+  userId    String?
+  companyId String?
+
+  user    User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  posts SavedPost[]
+}
+
+model SavedPost {
+  id           String   @id @default(uuid())
+  postId       String
+  collectionId String?
+  savedAt      DateTime @default(now())
+
+  userId    String?
+  companyId String?
+
+  user       User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company    Company?    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  post       Post        @relation(fields: [postId], references: [id], onDelete: Cascade)
+  collection Collection? @relation(fields: [collectionId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, postId])
+  @@unique([companyId, postId])
+}
+
+model EntityPushSubscription {
+  id String @id @default(uuid())
+
+  entityId   String
+  entityType EntityType
+
+  subscription Json
+
+  user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String?
+
+  company   Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  companyId String?
+
+  status    Boolean  @default(true)
+  deviceId  String?
+  createdAt DateTime @default(now())
+
+  @@unique([entityId, entityType, deviceId])
+}
